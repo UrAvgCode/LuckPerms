@@ -25,7 +25,6 @@
 
 package me.lucko.luckperms.paper;
 
-import me.lucko.luckperms.paper.brigadier.LuckPermsBrigadier;
 import me.lucko.luckperms.paper.calculator.PaperCalculatorFactory;
 import me.lucko.luckperms.paper.context.PaperContextManager;
 import me.lucko.luckperms.paper.context.PaperPlayerCalculator;
@@ -63,7 +62,6 @@ import me.lucko.luckperms.common.sender.Sender;
 import net.luckperms.api.LuckPerms;
 import net.luckperms.api.query.QueryOptions;
 import org.bukkit.OfflinePlayer;
-import org.bukkit.command.PluginCommand;
 import org.bukkit.entity.Player;
 import org.bukkit.permissions.Permission;
 import org.bukkit.permissions.PermissionDefault;
@@ -118,10 +116,6 @@ public class LPPaperPlugin extends AbstractLuckPermsPlugin {
         Set<Dependency> dependencies = super.getGlobalDependencies();
         dependencies.add(Dependency.ADVENTURE_PLATFORM);
         dependencies.add(Dependency.ADVENTURE_PLATFORM_BUKKIT);
-        if (isBrigadierSupported()) {
-            dependencies.add(Dependency.COMMODORE);
-            dependencies.add(Dependency.COMMODORE_FILE);
-        }
         return dependencies;
     }
 
@@ -144,30 +138,8 @@ public class LPPaperPlugin extends AbstractLuckPermsPlugin {
 
     @Override
     protected void registerCommands() {
-        PluginCommand command = this.bootstrap.getLoader().getCommand("luckperms");
-        if (command == null) {
-            getLogger().severe("Unable to register /luckperms command with the server");
-            return;
-        }
-
-        if (isAsyncTabCompleteSupported()) {
-            this.commandManager = new PaperAsyncCommandExecutor(this, command);
-        } else {
-            this.commandManager = new PaperCommandExecutor(this, command);
-        }
-
+        this.commandManager = new PaperCommandExecutor(this);
         this.commandManager.register();
-
-        // setup brigadier
-        if (isBrigadierSupported() && getConfiguration().get(ConfigKeys.REGISTER_COMMAND_LIST_DATA)) {
-            try {
-                LuckPermsBrigadier.register(this, command);
-            } catch (Exception e) {
-                if (!(e instanceof RuntimeException && e.getMessage().contains("not supported by the server"))) {
-                    e.printStackTrace();
-                }
-            }
-        }
     }
 
     @Override
@@ -350,14 +322,6 @@ public class LPPaperPlugin extends AbstractLuckPermsPlugin {
         } catch (Exception e) {
             return false;
         }
-    }
-
-    private static boolean isBrigadierSupported() {
-        return classExists("com.mojang.brigadier.CommandDispatcher");
-    }
-
-    private static boolean isAsyncTabCompleteSupported() {
-        return classExists("com.destroystokyo.paper.event.server.AsyncTabCompleteEvent");
     }
 
     @Override

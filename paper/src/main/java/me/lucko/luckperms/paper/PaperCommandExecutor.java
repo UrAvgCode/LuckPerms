@@ -25,106 +25,86 @@
 
 package me.lucko.luckperms.paper;
 
-import me.lucko.luckperms.paper.util.CommandMapUtil;
+import com.mojang.brigadier.Command;
+import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.suggestion.Suggestions;
+import com.mojang.brigadier.suggestion.SuggestionsBuilder;
+import com.mojang.brigadier.tree.LiteralCommandNode;
+import io.papermc.paper.command.brigadier.CommandSourceStack;
+import io.papermc.paper.command.brigadier.Commands;
+import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
 import me.lucko.luckperms.common.command.CommandManager;
 import me.lucko.luckperms.common.command.utils.ArgumentTokenizer;
 import me.lucko.luckperms.common.config.ConfigKeys;
 import me.lucko.luckperms.common.sender.Sender;
-import org.bukkit.Server;
-import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
-import org.bukkit.command.ConsoleCommandSender;
-import org.bukkit.command.PluginCommand;
-import org.bukkit.command.TabExecutor;
 import org.bukkit.entity.Player;
-import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
-import org.bukkit.event.server.ServerCommandEvent;
-import org.jspecify.annotations.NonNull;
 
+import java.util.Collections;
 import java.util.List;
 import java.util.ListIterator;
+import java.util.concurrent.CompletableFuture;
 import java.util.stream.Collectors;
 
-public class PaperCommandExecutor extends CommandManager implements TabExecutor, Listener {
-    private static final boolean SELECT_ENTITIES_SUPPORTED;
+public class PaperCommandExecutor extends CommandManager implements Listener {
+    private final LPPaperPlugin plugin;
 
-    static {
-        boolean selectEntitiesSupported = false;
-        try {
-            Server.class.getMethod("selectEntities", CommandSender.class, String.class);
-            selectEntitiesSupported = true;
-        } catch (NoSuchMethodException e) {
-            // ignore
-        }
-        SELECT_ENTITIES_SUPPORTED = selectEntitiesSupported;
-    }
-
-    protected final LPPaperPlugin plugin;
-    protected final PluginCommand command;
-
-    public PaperCommandExecutor(LPPaperPlugin plugin, PluginCommand command) {
+    public PaperCommandExecutor(LPPaperPlugin plugin) {
         super(plugin);
         this.plugin = plugin;
-        this.command = command;
     }
 
     public void register() {
-        this.command.setExecutor(this);
-        this.command.setTabCompleter(this);
+        this.plugin.getLoader().getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event -> {
+            event.registrar().register(createCommand(), "Manage permissions", Collections.singletonList("lp"));
+        });
         this.plugin.getBootstrap().getServer().getPluginManager().registerEvents(this, this.plugin.getLoader());
     }
 
-    @Override
-    public boolean onCommand(@NonNull CommandSender sender, @NonNull Command command, @NonNull String label, @NonNull String[] args) {
-        Sender wrapped = this.plugin.getSenderFactory().wrap(sender);
-        List<String> arguments = resolveSelectors(sender, ArgumentTokenizer.EXECUTE.tokenizeInput(args));
-        executeCommand(wrapped, label, arguments);
-        return true;
+    LiteralCommandNode<CommandSourceStack> createCommand() {
+        return Commands.literal("luckperms")
+                .requires(source -> hasPermissionForAny(this.plugin.getSenderFactory().wrap(source.getSender())))
+                .executes(this::execute)
+                .then(Commands.argument("args", StringArgumentType.greedyString())
+                        .suggests(this::suggest)
+                        .executes(this::execute))
+                .build();
     }
 
-    @Override
-    public List<String> onTabComplete(@NonNull CommandSender sender, @NonNull Command command, @NonNull String label, @NonNull String[] args) {
-        Sender wrapped = this.plugin.getSenderFactory().wrap(sender);
-        List<String> arguments = resolveSelectors(sender, ArgumentTokenizer.TAB_COMPLETE.tokenizeInput(args));
-        return tabCompleteCommand(wrapped, arguments);
+    private int execute(CommandContext<CommandSourceStack> context) {
+        final CommandSender source = context.getSource().getSender();
+        final Sender sender = this.plugin.getSenderFactory().wrap(source);
+        final String input = context.getInput().substring(context.getRange().getStart());
+
+        final int firstSpace = input.indexOf(' ');
+        final String label = firstSpace < 0 ? input : input.substring(0, firstSpace);
+        final String args = firstSpace < 0 ? "" : input.substring(firstSpace + 1);
+
+        executeCommand(sender, label, resolveSelectors(source, ArgumentTokenizer.EXECUTE.tokenizeInput(args)));
+        return Command.SINGLE_SUCCESS;
     }
 
-    // Support LP commands prefixed with a '/' from the console.
-    @EventHandler(ignoreCancelled = true)
-    public void onConsoleCommand(ServerCommandEvent e) {
-        if (!(e.getSender() instanceof ConsoleCommandSender)) {
-            return;
+    private CompletableFuture<Suggestions> suggest(CommandContext<CommandSourceStack> context, SuggestionsBuilder builder) {
+        final Sender sender = this.plugin.getSenderFactory().wrap(context.getSource().getSender());
+        final List<String> arguments = ArgumentTokenizer.TAB_COMPLETE.tokenizeInput(builder.getRemaining());
+
+        int offset = builder.getInput().length();
+        if (!arguments.isEmpty()) {
+            offset -= arguments.get(arguments.size() - 1).length();
         }
 
-        String buffer = e.getCommand();
-        if (buffer.isEmpty() || buffer.charAt(0) != '/') {
-            return;
-        }
-
-        buffer = buffer.substring(1);
-
-        String commandLabel;
-        int firstSpace = buffer.indexOf(' ');
-        if (firstSpace == -1) {
-            commandLabel = buffer;
-        } else {
-            commandLabel = buffer.substring(0, firstSpace);
-        }
-
-        Command command = CommandMapUtil.getCommandMap(this.plugin.getBootstrap().getServer()).getCommand(commandLabel);
-        if (command != this.command) {
-            return;
-        }
-
-        e.setCommand(buffer);
+        final SuggestionsBuilder completions = builder.createOffset(offset);
+        return CompletableFuture.supplyAsync(() -> {
+            for (String completion : tabCompleteCommand(sender, arguments)) {
+                completions.suggest(completion);
+            }
+            return completions.build();
+        }, this.plugin.getBootstrap().getScheduler().async());
     }
 
     private List<String> resolveSelectors(CommandSender sender, List<String> args) {
-        if (!SELECT_ENTITIES_SUPPORTED) {
-            return args;
-        }
-
         if (!this.plugin.getConfiguration().get(ConfigKeys.RESOLVE_COMMAND_SELECTORS)) {
             return args;
         }

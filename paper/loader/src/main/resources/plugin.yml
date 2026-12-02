@@ -23,8 +23,3 @@ loadbefore: [Vault]
 # Soft depend on LilyPad for messaging service impl
 # Soft depend on ViaVersion for adventure protocol facet
 softdepend: [LilyPad-Connect, ViaVersion]
-
-commands:
-  luckperms:
-    description: Manage permissions
-    aliases: [lp]
