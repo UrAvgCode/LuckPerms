@@ -215,7 +215,7 @@ public class LPPaperBootstrap implements LuckPermsBootstrap, LoaderBootstrap, Bo
 
     @Override
     public String getVersion() {
-        return this.loader.getDescription().getVersion();
+        return this.loader.getPluginMeta().getVersion();
     }
 
     @Override
@@ -294,13 +294,13 @@ public class LPPaperBootstrap implements LuckPermsBootstrap, LoaderBootstrap, Bo
 
     @Override
     public @Nullable String identifyClassLoader(ClassLoader classLoader) throws ReflectiveOperationException {
-        Class<?> pluginClassLoaderClass = Class.forName("org.bukkit.plugin.java.PluginClassLoader");
+        // Both Bukkit and Paper plugin classloaders implement this interface.
+        Class<?> pluginClassLoaderClass = Class.forName("io.papermc.paper.plugin.provider.classloader.ConfiguredPluginClassLoader");
         if (pluginClassLoaderClass.isInstance(classLoader)) {
-            Method getPluginMethod = pluginClassLoaderClass.getDeclaredMethod("getPlugin");
-            getPluginMethod.setAccessible(true);
+            Method getPluginMethod = pluginClassLoaderClass.getMethod("getPlugin");
 
             JavaPlugin plugin = (JavaPlugin) getPluginMethod.invoke(classLoader);
-            return plugin.getName();
+            return plugin != null ? plugin.getName() : null;
         }
         return null;
     }

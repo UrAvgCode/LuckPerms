@@ -42,7 +42,6 @@ import me.lucko.luckperms.paper.listeners.PaperCommandListUpdater;
 import me.lucko.luckperms.paper.listeners.PaperConnectionListener;
 import me.lucko.luckperms.paper.listeners.PaperPlatformListener;
 import me.lucko.luckperms.paper.messaging.PaperMessagingFactory;
-import me.lucko.luckperms.paper.util.PluginManagerUtil;
 import me.lucko.luckperms.paper.vault.VaultHookManager;
 import me.lucko.luckperms.common.api.LuckPermsApiProvider;
 import me.lucko.luckperms.common.calculator.CalculatorFactory;
@@ -180,20 +179,6 @@ public class LPPaperPlugin extends AbstractLuckPermsPlugin {
             // the entire pluginmanager instance is replaced by some plugins :(
             this.bootstrap.getScheduler().executeSync(injector);
         }
-
-        /*
-         * This is an unfortunate solution to a problem which shouldn't even exist. As of Spigot 1.15,
-         * the way LP establishes it's load order relative to Vault triggers a dependency warning.
-         * This is a workaround to prevent that from showing, since at the moment, there is nothing I
-         * can reasonably do to improve this handling in LP without breaking plugins which use/obtain
-         * Vault in their onEnable without depending on us.
-         *
-         * Noteworthy discussion here:
-         * - https://github.com/LuckPerms/LuckPerms/issues/1959
-         * - https://hub.spigotmc.org/jira/browse/SPIGOT-5546
-         * - https://github.com/PaperMC/Paper/pull/3509
-         */
-        PluginManagerUtil.injectDependency(this.bootstrap.getServer().getPluginManager(), this.bootstrap.getLoader().getName(), "Vault");
 
         // Provide vault support
         tryVaultHook(false);

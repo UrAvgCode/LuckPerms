@@ -14,7 +14,7 @@ dependencies {
 }
 
 processResources {
-    filesMatching('plugin.yml') {
+    filesMatching('paper-plugin.yml') {
         expand 'pluginVersion': project.ext.fullVersion
     }
 }
