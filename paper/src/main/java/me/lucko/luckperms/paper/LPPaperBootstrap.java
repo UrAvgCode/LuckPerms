@@ -25,7 +25,6 @@
 
 package me.lucko.luckperms.paper;
 
-import me.lucko.luckperms.paper.util.NullSafeConsoleCommandSender;
 import me.lucko.luckperms.common.loader.LoaderBootstrap;
 import me.lucko.luckperms.common.plugin.bootstrap.BootstrappedWithLoader;
 import me.lucko.luckperms.common.plugin.bootstrap.LuckPermsBootstrap;
@@ -33,6 +32,7 @@ import me.lucko.luckperms.common.plugin.classpath.ClassPathAppender;
 import me.lucko.luckperms.common.plugin.classpath.JarInJarClassPathAppender;
 import me.lucko.luckperms.common.plugin.logging.JavaPluginLogger;
 import me.lucko.luckperms.common.plugin.logging.PluginLogger;
+import me.lucko.luckperms.paper.util.NullSafeConsoleCommandSender;
 import net.luckperms.api.platform.Platform;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.Server;
@@ -44,13 +44,8 @@ import org.jspecify.annotations.Nullable;
 import java.lang.reflect.Method;
 import java.nio.file.Path;
 import java.time.Instant;
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.List;
-import java.util.Optional;
-import java.util.UUID;
+import java.util.*;
 import java.util.concurrent.CountDownLatch;
-import java.util.logging.Logger;
 
 /**
  * Bootstrap plugin for LuckPerms running on Bukkit.
@@ -94,9 +89,6 @@ public class LPPaperBootstrap implements LuckPermsBootstrap, LoaderBootstrap, Bo
     private final CountDownLatch enableLatch = new CountDownLatch(1);
     private boolean serverStarting = true;
     private boolean serverStopping = false;
-
-    // if the plugin has been loaded on an incompatible version
-    private boolean incompatibleVersion = false;
 
     public LPPaperBootstrap(JavaPlugin loader) {
         this.loader = loader;
@@ -144,10 +136,6 @@ public class LPPaperBootstrap implements LuckPermsBootstrap, LoaderBootstrap, Bo
 
     @Override
     public void onLoad() {
-        if (checkIncompatibleVersion()) {
-            this.incompatibleVersion = true;
-            return;
-        }
         try {
             this.plugin.load();
         } finally {
@@ -157,19 +145,6 @@ public class LPPaperBootstrap implements LuckPermsBootstrap, LoaderBootstrap, Bo
 
     @Override
     public void onEnable() {
-        if (this.incompatibleVersion) {
-            Logger logger = this.loader.getLogger();
-            logger.severe("----------------------------------------------------------------------");
-            logger.severe("Your server version is not compatible with this build of LuckPerms. :(");
-            logger.severe("");
-            logger.severe("If your server is running 1.8, please update to 1.8.8 or higher.");
-            logger.severe("If your server is running 1.7.10, please download the Bukkit-Legacy version of LuckPerms from here:");
-            logger.severe("==> https://luckperms.net/download");
-            logger.severe("----------------------------------------------------------------------");
-            getServer().getPluginManager().disablePlugin(this.loader);
-            return;
-        }
-
         this.serverStarting = true;
         this.serverStopping = false;
         this.startTime = Instant.now();
@@ -185,10 +160,6 @@ public class LPPaperBootstrap implements LuckPermsBootstrap, LoaderBootstrap, Bo
 
     @Override
     public void onDisable() {
-        if (this.incompatibleVersion) {
-            return;
-        }
-
         this.serverStopping = true;
         this.plugin.disable();
     }
@@ -303,15 +274,6 @@ public class LPPaperBootstrap implements LuckPermsBootstrap, LoaderBootstrap, Bo
             return plugin != null ? plugin.getName() : null;
         }
         return null;
-    }
-
-    private static boolean checkIncompatibleVersion() {
-        try {
-            Class.forName("com.google.gson.JsonElement");
-            return false;
-        } catch (Exception e) {
-            return true;
-        }
     }
 
     private static boolean isFolia() {
