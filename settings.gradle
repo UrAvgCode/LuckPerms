@@ -25,6 +25,8 @@ include (
         'common:placeholders',
         'bukkit',
         'bukkit:loader',
+        'paper',
+        'paper:loader',
         'bukkit-legacy',
         'bukkit-legacy:loader',
         'bungee',
