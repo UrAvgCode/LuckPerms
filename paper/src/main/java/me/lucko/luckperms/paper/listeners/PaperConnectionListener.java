@@ -25,15 +25,14 @@
 
 package me.lucko.luckperms.paper.listeners;
 
-import me.lucko.luckperms.paper.LPPaperPlugin;
-import me.lucko.luckperms.paper.inject.permissible.LuckPermsPermissible;
-import me.lucko.luckperms.paper.inject.permissible.PermissibleInjector;
-import me.lucko.luckperms.paper.util.PlayerLocaleUtil;
 import me.lucko.luckperms.common.config.ConfigKeys;
 import me.lucko.luckperms.common.locale.Message;
 import me.lucko.luckperms.common.locale.TranslationManager;
 import me.lucko.luckperms.common.model.User;
 import me.lucko.luckperms.common.plugin.util.AbstractConnectionListener;
+import me.lucko.luckperms.paper.LPPaperPlugin;
+import me.lucko.luckperms.paper.inject.permissible.LuckPermsPermissible;
+import me.lucko.luckperms.paper.inject.permissible.PermissibleInjector;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.bukkit.entity.Player;
@@ -180,7 +179,7 @@ public class PaperConnectionListener extends AbstractConnectionListener implemen
                 if (this.detectedCraftBukkitOfflineMode) {
                     printCraftBukkitOfflineModeError();
 
-                    Component reason = TranslationManager.render(Message.LOADING_STATE_ERROR_CB_OFFLINE_MODE.build(), PlayerLocaleUtil.getLocale(player));
+                    Component reason = TranslationManager.render(Message.LOADING_STATE_ERROR_CB_OFFLINE_MODE.build(), player.locale());
                     e.disallow(PlayerLoginEvent.Result.KICK_OTHER, LegacyComponentSerializer.legacySection().serialize(reason));
                     return;
                 }
@@ -191,7 +190,7 @@ public class PaperConnectionListener extends AbstractConnectionListener implemen
                         " - denying login.");
             }
 
-            Component reason = TranslationManager.render(Message.LOADING_STATE_ERROR.build(), PlayerLocaleUtil.getLocale(player));
+            Component reason = TranslationManager.render(Message.LOADING_STATE_ERROR.build(), player.locale());
             e.disallow(PlayerLoginEvent.Result.KICK_OTHER, LegacyComponentSerializer.legacySection().serialize(reason));
             return;
         }
@@ -209,7 +208,7 @@ public class PaperConnectionListener extends AbstractConnectionListener implemen
             this.plugin.getLogger().warn("Exception thrown when setting up permissions for " +
                     player.getUniqueId() + " - " + player.getName() + " - denying login.", t);
 
-            Component reason = TranslationManager.render(Message.LOADING_SETUP_ERROR.build(), PlayerLocaleUtil.getLocale(player));
+            Component reason = TranslationManager.render(Message.LOADING_SETUP_ERROR.build(), player.locale());
             e.disallow(PlayerLoginEvent.Result.KICK_OTHER, LegacyComponentSerializer.legacySection().serialize(reason));
             return;
         }

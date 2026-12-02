@@ -25,11 +25,10 @@
 
 package me.lucko.luckperms.paper;
 
-import me.lucko.luckperms.paper.util.PaperAdventureBridge;
-import me.lucko.luckperms.paper.util.PlayerLocaleUtil;
 import me.lucko.luckperms.common.locale.TranslationManager;
 import me.lucko.luckperms.common.sender.Sender;
 import me.lucko.luckperms.common.sender.SenderFactory;
+import me.lucko.luckperms.paper.util.PaperAdventureBridge;
 import net.kyori.adventure.platform.bukkit.BukkitAudiences;
 import net.kyori.adventure.text.Component;
 import net.luckperms.api.util.Tristate;
@@ -124,7 +123,7 @@ public abstract class PaperSenderFactory extends SenderFactory<LPPaperPlugin, Co
         protected void sendMessage0(CommandSender sender, Component message) {
             Locale locale = null;
             if (sender instanceof Player) {
-                locale = PlayerLocaleUtil.getLocale((Player) sender);
+                locale = ((Player) sender).locale();
             }
             Component rendered = TranslationManager.render(message, locale);
             this.bridge.sendMessage(sender, rendered);
