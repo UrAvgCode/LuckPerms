@@ -29,7 +29,6 @@ import me.lucko.luckperms.common.locale.TranslationManager;
 import me.lucko.luckperms.common.sender.Sender;
 import me.lucko.luckperms.common.sender.SenderFactory;
 import me.lucko.luckperms.paper.util.PaperAdventureBridge;
-import net.kyori.adventure.platform.bukkit.BukkitAudiences;
 import net.kyori.adventure.text.Component;
 import net.luckperms.api.util.Tristate;
 import org.bukkit.command.CommandSender;
@@ -43,11 +42,7 @@ import java.util.UUID;
 public abstract class PaperSenderFactory extends SenderFactory<LPPaperPlugin, CommandSender> {
 
     public static PaperSenderFactory create(LPPaperPlugin plugin) {
-        PaperAdventureBridge bridge = PaperAdventureBridge.INSTANCE;
-        return bridge != null
-                ? new PaperBridgePaperSenderFactory(plugin, bridge)
-                : new AdventurePlatformPaperSenderFactory(plugin);
-
+        return new PaperBridgePaperSenderFactory(plugin, PaperAdventureBridge.INSTANCE);
     }
 
     public PaperSenderFactory(LPPaperPlugin plugin) {
@@ -121,35 +116,9 @@ public abstract class PaperSenderFactory extends SenderFactory<LPPaperPlugin, Co
 
         @Override
         protected void sendMessage0(CommandSender sender, Component message) {
-            Locale locale = null;
-            if (sender instanceof Player) {
-                locale = ((Player) sender).locale();
-            }
-            Component rendered = TranslationManager.render(message, locale);
+            final Locale locale = sender instanceof Player player ? player.locale() : null;
+            final Component rendered = TranslationManager.render(message, locale);
             this.bridge.sendMessage(sender, rendered);
-        }
-    }
-
-    /**
-     * Sender factory that uses the adventure-platform library to send messages.
-     */
-    private static class AdventurePlatformPaperSenderFactory extends PaperSenderFactory {
-        private final BukkitAudiences audiences;
-
-        public AdventurePlatformPaperSenderFactory(LPPaperPlugin plugin) {
-            super(plugin);
-            this.audiences = BukkitAudiences.create(plugin.getLoader());
-        }
-
-        @Override
-        protected void sendMessage0(CommandSender sender, Component message) {
-            this.audiences.sender(sender).sendMessage(message);
-        }
-
-        @Override
-        public void close() {
-            super.close();
-            this.audiences.close();
         }
     }
 }

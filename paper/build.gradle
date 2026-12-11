@@ -6,20 +6,15 @@ repositories {
     maven { url 'https://repo.papermc.io/repository/maven-public/' }
 }
 
-java {
-    disableAutoTargetJvm()
+tasks.withType(JavaCompile).configureEach {
+    options.release = 25
 }
 
 dependencies {
     implementation project(':common')
     compileOnly project(':common:loader-utils')
 
-    compileOnly 'dev.folia:folia-api:26.1.2.build.8-stable'
-    compileOnly('net.kyori:adventure-platform-bukkit:4.4.0') {
-        exclude(module: 'adventure-bom')
-        exclude(module: 'adventure-api')
-        exclude(module: 'adventure-nbt')
-    }
+    compileOnly 'io.papermc.paper:paper-api:26.4.build.+'
     compileOnly('net.milkbowl.vault:VaultAPI:1.7') {
         exclude(module: 'bukkit')
     }

@@ -6,8 +6,12 @@ repositories {
     maven { url 'https://repo.papermc.io/repository/maven-public/' }
 }
 
+tasks.withType(JavaCompile).configureEach {
+    options.release = 25
+}
+
 dependencies {
-    compileOnly 'com.destroystokyo.paper:paper-api:1.15.2-R0.1-SNAPSHOT'
+    compileOnly 'io.papermc.paper:paper-api:26.4.build.+'
 
     implementation project(':api')
     implementation project(':common:loader-utils')
